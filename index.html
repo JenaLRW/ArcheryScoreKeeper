@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+    body {
+        font-family: sans-serif;
+        padding: 0px;
+        text-align: center;
+        background: #f2f2f2;
+    }
+
+    /* Main total score */
+    #totalScore {
+        font-size: 48px;
+        margin-bottom: 20px;
+        font-weight: bold;
+    }
+    
+    #distanceLabels {
+    display: flex;
+    justify-content: space-between;
+    max-width: 220px;
+    margin: 0 auto 6px;
+    font-size: 14px;
+    color: #555;
+    font-weight: 600;
+}
+
+    /* 3 rows × 5 boxes */
+    .row {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 2px;
+    }
+
+    .scoreBox {
+        width: 35px;
+        height: 35px;
+        background: white;
+        margin: 2px;
+        border: 3px solid #aaa;
+        font-size: 20px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+    
+    .rowTotal {
+    background: #f2f2f2;
+    font-weight: bold;
+    cursor: default;
+    margin-left: 20px; /* space between 5th score and total */
+}
+
+    .highlight {
+        border-color: rgb(0, 150, 255);
+        box-shadow: 0 0 10px rgb(0, 150, 255);
+    }
+
+    /* Target wrapper */
+    #targetWrapper {
+        position: relative;
+        width: 100%;
+        height: auto;
+        margin: 0px auto;
+    }
+
+    #qtrImg {
+        width: 100%;
+        border-radius: 0;
+        display: block;
+    }
+
+    /* Number buttons 10→1 */
+    .scoreBtn {
+        position: absolute;
+        transform: translate(-50%, 50%);
+        background: rgba(255,255,255,0.92);
+        border: 2px solid #333;
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 20px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    /* 0 & Enter buttons */
+    .btn {
+        font-size: 28px;
+        padding: 12px 30px;
+        margin: 10px;
+        border-radius: 10px;
+        border: none;
+        background: #ddd;
+        cursor: pointer;
+    }
+
+</style>
+
+</head>
+<body>
+
+<!-- MAIN SCORE -->
+<div id="totalScore">0</div>
+    
+<!-- 10 and 15 yards scores -->
+<div id="distanceLabels">
+    <span>10 Meters: <strong id="tenTotal">0</strong></span>
+    <span>15 Meters: <strong id="fifteenTotal">0</strong></span>
+</div>
+
+
+<!-- SCORE BOXES -->
+<div id="scoreArea">
+
+    <div class="row">
+    <div class="scoreBox"></div>
+    <div class="scoreBox"></div>
+    <div class="scoreBox"></div>
+    <div class="scoreBox"></div>
+    <div class="scoreBox"></div>
+    <div class="scoreBox rowTotal"></div>
+</div>
+
+    <div class="row">
+        <div class="scoreBox"></div>
+        <div class="scoreBox"></div>
+        <div class="scoreBox"></div>
+        <div class="scoreBox"></div>
+        <div class="scoreBox"></div>
+        <div class="scoreBox rowTotal"></div>
+    </div>
+
+    <div class="row">
+        <div class="scoreBox"></div>
+        <div class="scoreBox"></div>
+        <div class="scoreBox"></div>
+        <div class="scoreBox"></div>
+        <div class="scoreBox"></div>
+        <div class="scoreBox rowTotal"></div>
+    </div>
+
+</div>
+
+<button id="confirm10Btn" class="btn" style="display:none;">
+    Confirm 10 Meters
+</button>
+
+
+<!-- TARGET IMAGE WITH NUMBER BUTTONS -->
+<div id="targetWrapper">
+
+    <img src="qtrtarget.jpg" id="qtrImg" alt="Quarter Target">
+
+    <!-- Diagonal buttons from bottom-left (10) to top-right (1) -->
+    <button class="scoreBtn" data-val="10" style="left: 8%; bottom: 8%;">10</button>
+    <button class="scoreBtn" data-val="9"  style="left: 18%; bottom: 18%;">9</button>
+    <button class="scoreBtn" data-val="8"  style="left: 28%; bottom: 27%;">8</button>
+    <button class="scoreBtn" data-val="7"  style="left: 38%; bottom: 36.5%;">7</button>
+    <button class="scoreBtn" data-val="6"  style="left: 48%; bottom: 45%;">6</button>
+    <button class="scoreBtn" data-val="5"  style="left: 58%; bottom: 55%;">5</button>
+    <button class="scoreBtn" data-val="4"  style="left: 68%; bottom: 64%;">4</button>
+    <button class="scoreBtn" data-val="3"  style="left: 78%; bottom: 74%;">3</button>
+    <button class="scoreBtn" data-val="2"  style="left: 88%; bottom: 84%;">2</button>
+    <button class="scoreBtn" data-val="1"  style="left: 97%; bottom: 94%;">1</button>
+    <button class="scoreBtn" data-val="0"  style="left: 90%; bottom: 10%;">0</button>
+</div>
+
+<script>
+const boxes = Array.from(document.querySelectorAll(".scoreBox:not(.rowTotal)"));
+const rowTotals = Array.from(document.querySelectorAll(".rowTotal"));
+const confirmBtn = document.getElementById("confirm10Btn");
+
+let currentIndex = 0;
+let mainTotal = 0;
+
+let distance = "10"; // "10" or "15"
+let tenMeterTotal = 0;
+let fifteenMeterTotal = 0;
+let waitingForConfirm = false;
+
+function highlightBox() {
+    boxes.forEach(b => b.classList.remove("highlight"));
+    if (currentIndex < boxes.length && !waitingForConfirm) {
+        boxes[currentIndex].classList.add("highlight");
+    }
+}
+
+function clearRows() {
+    boxes.forEach(b => b.textContent = "");
+    rowTotals.forEach(r => r.textContent = "");
+    currentIndex = 0;
+}
+
+highlightBox();
+
+function enterScore(value) {
+    if (currentIndex >= boxes.length || waitingForConfirm) return;
+
+    boxes[currentIndex].textContent = value;
+    currentIndex++;
+
+    // Row completed (5 shots)
+    if (currentIndex % 5 === 0) {
+        let rowIndex = (currentIndex / 5) - 1;
+        let start = rowIndex * 5;
+        let rowTotal = 0;
+
+        for (let i = start; i < start + 5; i++) {
+            rowTotal += Number(boxes[i].textContent || 0);
+        }
+
+        rowTotals[rowIndex].textContent = rowTotal;
+        mainTotal += rowTotal;
+        document.getElementById("totalScore").textContent = mainTotal;
+    }
+
+    // Finished all 3 rows
+    if (currentIndex === 15) {
+        let distanceTotal = rowTotals.reduce(
+            (sum, r) => sum + Number(r.textContent || 0), 0
+        );
+
+        if (distance === "10") {
+            tenMeterTotal = distanceTotal;
+            document.getElementById("tenTotal").textContent = tenMeterTotal;
+
+            waitingForConfirm = true;
+            confirmBtn.style.display = "inline-block";
+        } else {
+            fifteenMeterTotal = distanceTotal;
+            document.getElementById("fifteenTotal").textContent = fifteenMeterTotal;
+
+            mainTotal = tenMeterTotal + fifteenMeterTotal;
+            document.getElementById("totalScore").textContent = mainTotal;
+        }
+    }
+
+    highlightBox();
+}
+
+// Confirm 10 meters
+confirmBtn.addEventListener("click", () => {
+    waitingForConfirm = false;
+    distance = "15";
+    confirmBtn.style.display = "none";
+    clearRows();
+    highlightBox();
+});
+
+// Number buttons
+document.querySelectorAll(".scoreBtn").forEach(btn => {
+    btn.addEventListener("click", () => {
+        enterScore(Number(btn.dataset.val));
+    });
+});
+
+// Click to re-enter
+boxes.forEach((box, i) => {
+    box.addEventListener("click", () => {
+        if (waitingForConfirm) return;
+        currentIndex = i;
+        highlightBox();
+    });
+});
+</script>
+
+
+
+</body>
+</html>
